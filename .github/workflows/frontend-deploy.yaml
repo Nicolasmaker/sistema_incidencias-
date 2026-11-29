@@ -17,7 +17,7 @@ jobs:
 
     steps:
       - name: 📥 Clonar repositorio
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: 🔐 Autenticación en AWS (OIDC o Credenciales Temporales de Laboratorio)
         uses: aws-actions/configure-aws-credentials@v4

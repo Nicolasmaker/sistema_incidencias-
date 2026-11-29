@@ -23,7 +23,7 @@ jobs:
     name: Verificacion de Cumplimiento Pre-Despliegue
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Auditar cumplimiento antes de desplegar a produccion
         run: |
           chmod +x scripts/audit_compliance.sh
@@ -43,7 +43,7 @@ jobs:
         id: timer
         run: echo "start_ts=$(date +%s)" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Configurar credenciales de AWS
         uses: aws-actions/configure-aws-credentials@v4
