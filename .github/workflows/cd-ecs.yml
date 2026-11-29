@@ -112,7 +112,7 @@ jobs:
             --region "${AWS_REGION}" \
             --cluster "${CLUSTER_NAME}" \
             --tasks "${TASK_ARN}" \
-            --query "tasks[0].attachments[0].details[?name=='networkInterfaceId'].value" \
+            --query "tasks[0].attachments[?type=='ElasticNetworkInterface'] | [0].details[?name=='networkInterfaceId'] | [0].value" \
             --output text)
 
           FRONTEND_IP=$(aws ec2 describe-network-interfaces \
