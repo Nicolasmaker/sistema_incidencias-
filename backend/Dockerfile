@@ -4,7 +4,7 @@
 # ==============================================================================
 
 # Etapa 1: Build y compilacion del artefacto
-FROM eclipse-temurin:21-jdk-jammy AS builder
+FROM eclipse-temurin:25-jdk-jammy AS builder
 WORKDIR /app
 
 COPY pom.xml mvnw ./
@@ -15,7 +15,7 @@ COPY src ./src
 RUN ./mvnw -B clean package -DskipTests
 
 # Etapa 2: Imagen de ejecucion ligera y endurecida (non-root)
-FROM eclipse-temurin:21-jre-jammy
+FROM eclipse-temurin:25-jre-jammy
 WORKDIR /app
 
 LABEL maintainer="Equipo DevOps Duoc UC"
