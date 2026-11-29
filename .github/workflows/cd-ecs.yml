@@ -36,6 +36,7 @@ jobs:
     name: Build ECR & Deploy Amazon ECS Fargate + CloudWatch
     runs-on: ubuntu-latest
     needs: pre-deploy-gate
+    environment: production
 
     steps:
       - name: Registrar inicio de despliegue
@@ -96,6 +97,55 @@ jobs:
             --region "${AWS_REGION}" \
             --cluster "${CLUSTER_NAME}" \
             --services mysql incidencias-backend incidencias-frontend
+
+      - name: Pruebas de Aceptacion E2E en Produccion (Frontend -> Service Connect -> Backend -> MySQL)
+        run: |
+          TASK_ARN=$(aws ecs list-tasks \
+            --region "${AWS_REGION}" \
+            --cluster "${CLUSTER_NAME}" \
+            --service-name incidencias-frontend \
+            --desired-status RUNNING \
+            --query "taskArns[0]" \
+            --output text)
+
+          ENI_ID=$(aws ecs describe-tasks \
+            --region "${AWS_REGION}" \
+            --cluster "${CLUSTER_NAME}" \
+            --tasks "${TASK_ARN}" \
+            --query "tasks[0].attachments[0].details[?name=='networkInterfaceId'].value" \
+            --output text)
+
+          FRONTEND_IP=$(aws ec2 describe-network-interfaces \
+            --region "${AWS_REGION}" \
+            --network-interface-ids "${ENI_ID}" \
+            --query "NetworkInterfaces[0].Association.PublicIp" \
+            --output text)
+
+          echo "Ejecutando pruebas de aceptacion contra http://${FRONTEND_IP}:8080 ..."
+
+          # 1. Salud del Frontend (Nginx)
+          curl -fsS --retry 5 --retry-delay 5 "http://${FRONTEND_IP}:8080/healthz" | grep -q '"status":"UP"'
+          echo "OK [1/4]: GET /healthz responde UP"
+
+          # 2. Interfaz web accesible
+          curl -fsS --retry 3 --retry-delay 3 "http://${FRONTEND_IP}:8080/" | grep -qi "<html"
+          echo "OK [2/4]: GET / sirve interfaz HTML correctamente"
+
+          # 3. Proxy /api -> Service Connect -> Backend Health
+          curl -fsS --retry 5 --retry-delay 5 "http://${FRONTEND_IP}:8080/api/incidencias/health" | grep -q '"status":"UP"'
+          echo "OK [3/4]: GET /api/incidencias/health responde UP via Service Connect"
+
+          # 4. Flujo completo Backend -> MySQL
+          curl -fsS --retry 5 --retry-delay 5 "http://${FRONTEND_IP}:8080/api/incidencias" | grep -q '^\['
+          echo "OK [4/4]: GET /api/incidencias responde JSON desde MySQL"
+
+          {
+            echo "## Pruebas de Aceptacion E2E — Amazon ECS Fargate"
+            echo "- **URL Frontend:** \`http://${FRONTEND_IP}:8080\`"
+            echo "- **Health Frontend (`/healthz`):** Aprobado"
+            echo "- **Proxy + Service Connect (`/api/incidencias/health`):** Aprobado"
+            echo "- **Persistencia MySQL (`/api/incidencias`):** Aprobado"
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Publicar Tiempo de Despliegue en AWS CloudWatch Metrics (IE3)
         run: |

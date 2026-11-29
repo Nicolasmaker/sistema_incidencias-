@@ -1,12 +1,10 @@
-name: "Frontend - Deploy a AWS S3"
+name: "Frontend - Deploy a AWS S3 (Legacy EP1 - Manual)"
 
+# Nota: A partir de EP3/EFT el frontend se despliega contenedorizado en Amazon ECS Fargate
+# mediante .github/workflows/cd-ecs.yml. Este workflow se conserva solo bajo ejecucion manual
+# para evitar conflictos en push a main.
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - 'frontend/**'
-      - '.github/workflows/frontend-deploy.yaml'
+  workflow_dispatch:
 
 permissions:
   id-token: write   # Autenticación federada OIDC
