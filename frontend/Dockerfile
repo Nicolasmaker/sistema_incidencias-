@@ -1,7 +1,7 @@
 # ==============================================================================
 # Dockerfile Seguro - Frontend Web (Nginx Unprivileged - Non-Root)
 # ==============================================================================
-FROM nginxinc/nginx-unprivileged:1.27-alpine
+FROM nginxinc/nginx-unprivileged:1.31-alpine
 
 LABEL maintainer="Equipo DevOps Duoc UC"
 LABEL description="Frontend Web - Sistema de Gestion de Incidencias"
