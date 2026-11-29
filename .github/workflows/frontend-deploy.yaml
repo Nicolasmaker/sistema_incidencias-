@@ -20,7 +20,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: 🔐 Autenticación en AWS (OIDC o Credenciales Temporales de Laboratorio)
-        uses: aws-actions/configure-aws-credentials@v4
+        uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
