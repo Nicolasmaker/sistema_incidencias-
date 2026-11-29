@@ -80,17 +80,23 @@ upsert_service() {
   local td_arn="$2"
   local desired="$3"
   local sc_json="$4"
+  local force_deploy="${5:-true}"
 
-  local status
+  local status running
   status=$(aws ecs describe-services --region "$AWS_REGION" --cluster "$CLUSTER_NAME" --services "$svc_name" --query "services[0].status" --output text 2>/dev/null || echo "NONE")
+  running=$(aws ecs describe-services --region "$AWS_REGION" --cluster "$CLUSTER_NAME" --services "$svc_name" --query "services[0].runningCount" --output text 2>/dev/null || echo "0")
   if [ "$status" = "ACTIVE" ]; then
-    aws ecs update-service \
-      --region "$AWS_REGION" \
-      --cluster "$CLUSTER_NAME" \
-      --service "$svc_name" \
-      --task-definition "$td_arn" \
-      --desired-count "$desired" \
-      --force-new-deployment >/dev/null
+    if [ "$force_deploy" = "false" ] && [ "${running:-0}" -ge 1 ]; then
+      echo "==> Servicio ${svc_name} ya esta ACTIVE (${running} tarea corriendo); se mantiene sin reiniciar para preservar datos."
+    else
+      aws ecs update-service \
+        --region "$AWS_REGION" \
+        --cluster "$CLUSTER_NAME" \
+        --service "$svc_name" \
+        --task-definition "$td_arn" \
+        --desired-count "$desired" \
+        --force-new-deployment >/dev/null
+    fi
   else
     aws ecs create-service \
       --region "$AWS_REGION" \
@@ -104,15 +110,24 @@ upsert_service() {
   fi
 }
 
-echo "==> Desplegando servicios con Service Connect (${NAMESPACE_NAME})..."
+echo "==> Desplegando MySQL y esperando estabilidad antes de iniciar Backend..."
 upsert_service "mysql" "$MYSQL_TD" 1 \
-  "{\"enabled\":true,\"namespace\":\"${NAMESPACE_NAME}\",\"services\":[{\"portName\":\"mysql\",\"discoveryName\":\"mysql\",\"clientAliases\":[{\"port\":3306,\"dnsName\":\"mysql\"}]}]}"
+  "{\"enabled\":true,\"namespace\":\"${NAMESPACE_NAME}\",\"services\":[{\"portName\":\"mysql\",\"discoveryName\":\"mysql\",\"clientAliases\":[{\"port\":3306,\"dnsName\":\"mysql\"}]}]}" \
+  "false"
 
+aws ecs wait services-stable \
+  --region "$AWS_REGION" \
+  --cluster "$CLUSTER_NAME" \
+  --services mysql
+
+echo "==> Desplegando Backend y Frontend con Service Connect (${NAMESPACE_NAME})..."
 upsert_service "incidencias-backend" "$BACKEND_TD" 2 \
-  "{\"enabled\":true,\"namespace\":\"${NAMESPACE_NAME}\",\"services\":[{\"portName\":\"http\",\"discoveryName\":\"incidencias-backend\",\"clientAliases\":[{\"port\":8080,\"dnsName\":\"incidencias-backend\"}]}]}"
+  "{\"enabled\":true,\"namespace\":\"${NAMESPACE_NAME}\",\"services\":[{\"portName\":\"http\",\"discoveryName\":\"incidencias-backend\",\"clientAliases\":[{\"port\":8080,\"dnsName\":\"incidencias-backend\"}]}]}" \
+  "true"
 
 upsert_service "incidencias-frontend" "$FRONTEND_TD" 1 \
-  "{\"enabled\":true,\"namespace\":\"${NAMESPACE_NAME}\",\"services\":[{\"portName\":\"http\",\"discoveryName\":\"incidencias-frontend\",\"clientAliases\":[{\"port\":8080,\"dnsName\":\"incidencias-frontend\"}]}]}"
+  "{\"enabled\":true,\"namespace\":\"${NAMESPACE_NAME}\",\"services\":[{\"portName\":\"http\",\"discoveryName\":\"incidencias-frontend\",\"clientAliases\":[{\"port\":8080,\"dnsName\":\"incidencias-frontend\"}]}]}" \
+  "true"
 
 # 5.1 Application Auto Scaling para incidencias-backend (min 2 / max 4, CPU 70% - IE8)
 echo "==> Configurando Application Auto Scaling para incidencias-backend (min=2, max=4, CPU=70%)..."
