@@ -114,6 +114,36 @@ upsert_service "incidencias-backend" "$BACKEND_TD" 2 \
 upsert_service "incidencias-frontend" "$FRONTEND_TD" 1 \
   "{\"enabled\":true,\"namespace\":\"${NAMESPACE_NAME}\",\"services\":[{\"portName\":\"http\",\"discoveryName\":\"incidencias-frontend\",\"clientAliases\":[{\"port\":8080,\"dnsName\":\"incidencias-frontend\"}]}]}"
 
+# 5.1 Application Auto Scaling para incidencias-backend (min 2 / max 4, CPU 70% - IE8)
+echo "==> Configurando Application Auto Scaling para incidencias-backend (min=2, max=4, CPU=70%)..."
+if aws application-autoscaling register-scalable-target \
+  --region "$AWS_REGION" \
+  --service-namespace ecs \
+  --scalable-dimension ecs:service:DesiredCount \
+  --resource-id "service/${CLUSTER_NAME}/incidencias-backend" \
+  --min-capacity 2 \
+  --max-capacity 4 >/dev/null 2>&1; then
+  aws application-autoscaling put-scaling-policy \
+    --region "$AWS_REGION" \
+    --service-namespace ecs \
+    --scalable-dimension ecs:service:DesiredCount \
+    --resource-id "service/${CLUSTER_NAME}/incidencias-backend" \
+    --policy-name "incidencias-backend-cpu-scaling" \
+    --policy-type TargetTrackingScaling \
+    --target-tracking-scaling-policy-configuration '{
+      "TargetValue": 70.0,
+      "PredefinedMetricSpecification": {
+        "PredefinedMetricType": "ECSServiceAverageCPUUtilization"
+      },
+      "ScaleInCooldown": 120,
+      "ScaleOutCooldown": 60
+    }' >/dev/null 2>&1 \
+    && echo "OK: Auto Scaling configurado en incidencias-backend (2-4 tareas, target CPU 70%)." \
+    || echo "::warning::No se pudo aplicar la politica de TargetTracking (posible restriccion IAM en AWS Academy)."
+else
+  echo "::warning::Application Auto Scaling restringido por IAM en AWS Academy; se mantienen 2 replicas fijas balanceadas por Service Connect."
+fi
+
 # 6. CloudWatch Dashboard + Alarma 5XX + Topico SNS
 echo "==> Configurando CloudWatch Dashboard, Alarma 5XX y SNS..."
 aws cloudwatch put-dashboard \

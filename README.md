@@ -1,8 +1,13 @@
-# 🛠️ Sistema de Gestión de Incidencias - Pipeline DevOps
+# 🛠️ Sistema de Gestión de Incidencias - Pipeline DevOps (EFT)
 > **Asignatura:** Ingeniería DevOps (DOY0101)  
-> **Evaluación:** Evaluación Parcial N°1: "Tu primer pipeline de despliegue"  
+> **Evaluación:** Evaluación Final Transversal (Ciclo completo EP1 + EP2 + EP3)  
 > **Institución:** Duoc UC  
 > **Equipo / Autores:** Francisca López & Nicolás  
+
+### Resumen del Ciclo DevOps Implementado
+* **EP1 (GitFlow & CI Base):** Estrategia de ramificación (`main`, `develop`, `release/*`, `feature/*`, `hotfix/*`), Conventional Commits, Pull Requests y CI inicial en GitHub Actions.
+* **EP2 (Contenedores, Pruebas & Seguridad):** Dockerfiles multietapa non-root, pruebas unitarias JUnit 5 + JaCoCo, escaneo Snyk y orquestación local con Docker Compose.
+* **EP3 & EFT (Despliegue Cloud AWS, Observabilidad & Cumplimiento):** Despliegue continuo en **Amazon ECS Fargate + Service Connect (Envoy)** con **Auto Scaling**, registro en **Amazon ECR**, observabilidad nativa en **AWS CloudWatch + SNS**, auditoría bloqueante (`audit_compliance.sh`, Trivy, SonarCloud, Dependabot), `environment: production` y pruebas de aceptación E2E.
 
 ---
 
